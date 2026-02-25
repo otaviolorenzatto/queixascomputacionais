@@ -1,0 +1,5 @@
+# AULA 1
+
+- Criação com ID None (erro geral para todas funções)
+- Deleta direto, sem solicitar confirmação 
+- Data não está formatada
