@@ -4,6 +4,12 @@ import sqlite3
 conn = sqlite3.connect('demandas.db')
 cursor = conn.cursor()
 
+cursor.execute('''
+CREATE TABLE IF NOT EXISTS prioridade (
+    id INTEGER,
+    descricao TEXT
+)
+''')
 
 cursor.execute('''
 CREATE TABLE IF NOT EXISTS demandas (
@@ -11,7 +17,9 @@ CREATE TABLE IF NOT EXISTS demandas (
     titulo TEXT,
     descricao TEXT,
     solicitante TEXT,
-    data_criacao TEXT
+    data_criacao TEXT,
+    prioridade_id INTEGER NOT NULL,
+    FOREIGN KEY (prioridade_id) REFERENCES prioridade(id)
 )
 ''')
 
@@ -26,6 +34,9 @@ CREATE TABLE IF NOT EXISTS comentarios (
 )
 ''')
 
+cursor.execute("INSERT INTO prioridade VALUES (1, 'Baixo')")
+cursor.execute("INSERT INTO prioridade VALUES (2, 'Medio')")
+cursor.execute("INSERT INTO prioridade VALUES (3, 'Alto')")
 
 cursor.execute("INSERT INTO demandas VALUES (1, 'Corrigir bug no login', 'Usuários não conseguem fazer login', 'João Silva', '2024-01-15 10:30:00')")
 cursor.execute("INSERT INTO demandas VALUES (2, 'Implementar relatório de vendas', 'Precisamos de um relatório mensal', 'Maria Santos', '2024-01-16 14:20:00')")
