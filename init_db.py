@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS prioridade (
 
 cursor.execute('''
 CREATE TABLE IF NOT EXISTS demandas (
-    id INTEGER,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     titulo TEXT,
     descricao TEXT,
     solicitante TEXT,
@@ -26,8 +26,8 @@ CREATE TABLE IF NOT EXISTS demandas (
 
 cursor.execute('''
 CREATE TABLE IF NOT EXISTS comentarios (
-    id INTEGER,
-    demanda_id INTEGER,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    demanda_id INTEGER NOT NULL,
     comentario TEXT,
     autor TEXT,
     data TEXT

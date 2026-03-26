@@ -32,8 +32,10 @@ def nova_demanda():
         conn = sqlite3.connect('demandas.db')
         cursor = conn.cursor()
 
+        data_criacao = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+
         cursor.execute(
-            f"INSERT INTO demandas (titulo, descricao, solicitante, data_criacao) VALUES ('{titulo}', '{descricao}', '{solicitante}', '{datetime.now()}')")
+            "INSERT INTO demandas (titulo, descricao, solicitante, data_criacao) VALUES (?, ?, ?, ?)",(titulo, descricao, solicitante, data_criacao))
         conn.commit()
         conn.close()
 
