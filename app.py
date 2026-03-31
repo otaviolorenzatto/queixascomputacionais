@@ -14,11 +14,21 @@ def get_db():
 
 @app.route('/')
 def index():
+    prioridade_filtro = request.args.get('prioridade')
     conn = sqlite3.connect('demandas.db')
     cursor = conn.cursor()
-    demandas = cursor.execute('SELECT * FROM demandas').fetchall()
+    prioridades = cursor.execute('SELECT * FROM prioridade').fetchall()
+    if prioridade_filtro:
+        demandas = cursor.execute(
+            'SELECT d.*, p.descricao FROM demandas d LEFT JOIN prioridade p ON d.prioridade_id = p.id WHERE d.prioridade_id = ?',
+            (prioridade_filtro,)
+        ).fetchall()
+    else:
+        demandas = cursor.execute(
+            'SELECT d.*, p.descricao FROM demandas d LEFT JOIN prioridade p ON d.prioridade_id = p.id'
+        ).fetchall()
     conn.close()
-    return render_template('index.html', demandas=demandas)
+    return render_template('index.html', demandas=demandas, prioridades=prioridades, filtro_ativo=prioridade_filtro)
 
 
 @app.route('/nova_demanda', methods=['GET', 'POST'])
@@ -27,7 +37,7 @@ def nova_demanda():
         titulo = request.form['titulo']
         descricao = request.form['descricao']
         solicitante = request.form['solicitante']
-
+        prioridade_id = request.form['prioridade_id']
 
         conn = sqlite3.connect('demandas.db')
         cursor = conn.cursor()
@@ -35,14 +45,19 @@ def nova_demanda():
         data_criacao = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 
         cursor.execute(
-            "INSERT INTO demandas (titulo, descricao, solicitante, data_criacao) VALUES (?, ?, ?, ?)",(titulo, descricao, solicitante, data_criacao))
+            "INSERT INTO demandas (titulo, descricao, solicitante, data_criacao, prioridade_id) VALUES (?, ?, ?, ?, ?)",
+            (titulo, descricao, solicitante, data_criacao, prioridade_id))
         conn.commit()
         conn.close()
 
         flash('Salvo!')
         return redirect('/')
 
-    return render_template('nova_demanda.html')
+    conn = sqlite3.connect('demandas.db')
+    cursor = conn.cursor()
+    prioridades = cursor.execute('SELECT * FROM prioridade').fetchall()
+    conn.close()
+    return render_template('nova_demanda.html', prioridades=prioridades)
 
 
 @app.route('/editar/<id>', methods=['GET', 'POST'])
@@ -54,16 +69,18 @@ def editar(id):
         titulo = request.form['titulo']
         descricao = request.form['descricao']
         solicitante = request.form['solicitante']
+        prioridade_id = request.form['prioridade_id']
 
         cursor.execute(
-            f"UPDATE demandas SET titulo='{titulo}', descricao='{descricao}', solicitante='{solicitante}' WHERE id={id}")
+            f"UPDATE demandas SET titulo='{titulo}', descricao='{descricao}', solicitante='{solicitante}', prioridade_id={prioridade_id} WHERE id={id}")
         conn.commit()
         conn.close()
         return redirect('/')
 
     demanda = cursor.execute(f'SELECT * FROM demandas WHERE id={id}').fetchone()
+    prioridades = cursor.execute('SELECT * FROM prioridade').fetchall()
     conn.close()
-    return render_template('editar.html', demanda=demanda)
+    return render_template('editar.html', demanda=demanda, prioridades=prioridades)
 
 
 @app.route('/deletar/<id>')
@@ -82,9 +99,12 @@ def buscar():
     termo = request.args.get('q')
     conn = sqlite3.connect('demandas.db')
     cursor = conn.cursor()
-    resultados = cursor.execute(f"SELECT * FROM demandas WHERE titulo LIKE '%{termo}%'").fetchall()
+    prioridades = cursor.execute('SELECT * FROM prioridade').fetchall()
+    resultados = cursor.execute(
+        f"SELECT d.*, p.descricao FROM demandas d LEFT JOIN prioridade p ON d.prioridade_id = p.id WHERE d.titulo LIKE '%{termo}%'"
+    ).fetchall()
     conn.close()
-    return render_template('index.html', demandas=resultados)
+    return render_template('index.html', demandas=resultados, prioridades=prioridades)
 
 
 # @app.route('/admin')

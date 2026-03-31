@@ -3,6 +3,18 @@
 {% block content %}
 <h2>Lista de Demandas</h2>
 
+<div style="margin-bottom: 15px;">
+    <strong>Filtrar por prioridade:</strong>
+    <a href="/" {% if not filtro_ativo %}style="font-weight:bold;"{% endif %}>Todas</a>
+    {% for p in prioridades %}
+    |
+    {% if p[0]|string == filtro_ativo|string %}
+        <a href="/?prioridade={{ p[0] }}" style="font-weight:bold;">{{ p[1] }}</a>
+    {% else %}
+        <a href="/?prioridade={{ p[0] }}">{{ p[1] }}</a>
+    {% endif %}
+    {% endfor %}
+</div>
 
 <table border="1" cellpadding="10" cellspacing="0" width="100%">
     <thead>
@@ -11,6 +23,7 @@
             <th>Título</th>
             <th>Solicitante</th>
             <th>Data</th>
+            <th>Prioridade</th>
             <th>Ações</th>
         </tr>
     </thead>
@@ -21,6 +34,17 @@
             <td>{{ demanda[1] }}</td>
             <td>{{ demanda[3] }}</td>
             <td>{{ demanda[4] }}</td>
+            <td>
+                {% if demanda[5] == 1 %}
+                <span style="color: green; font-weight: bold;">{{ demanda[6] }}</span>
+                {% elif demanda[5] == 2 %}
+                <span style="color: #b8a000; font-weight: bold;">{{ demanda[6] }}</span>
+                {% elif demanda[5] == 3 %}
+                <span style="color: red; font-weight: bold;">{{ demanda[6] }}</span>
+                {% else %}
+                <span>-</span>
+                {% endif %}
+            </td>
             <td>
                 <a href="/detalhes/{{ demanda[0] }}">Ver</a>
                 |
