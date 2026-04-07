@@ -6,6 +6,19 @@ app = Flask(__name__)
 app.secret_key = '123456'
 
 
+@app.template_filter('formatar_data')
+def formatar_data(value):
+    if not value:
+        return '—'
+    for fmt in ('%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M:%S.%f', '%Y-%m-%d'):
+        try:
+            dt = datetime.strptime(str(value), fmt)
+            return dt.strftime('%d/%m/%Y %H:%M')
+        except ValueError:
+            continue
+    return str(value)
+
+
 def get_db():
     conn = sqlite3.connect('demandas.db')
     conn.row_factory = sqlite3.Row

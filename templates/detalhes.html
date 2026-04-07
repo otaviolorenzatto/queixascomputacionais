@@ -1,43 +1,87 @@
 {% extends "base.html" %}
+{% block page_title %}Demanda #{{ demanda[0] }}{% endblock %}
 
 {% block content %}
-<h2>Detalhes da Demanda #{{ demanda[0] }}</h2>
 
-<div style="border:1px solid #ccc; padding:15px; margin-bottom:20px;">
-    <h3>{{ demanda[1] }}</h3>
-    <p><strong>Descrição:</strong></p>
-    <p>{{ demanda[2] }}</p>
-    
-    <p><strong>Solicitante:</strong> {{ demanda[3] }}</p>
-    <p><strong>Data de Criação:</strong> {{ demanda[4] }}</p>
-    
-    <br>
-    <a href="/editar/{{ demanda[0] }}"><button>Editar</button></a>
-    <a href="/"><button>Voltar</button></a>
-</div>
+<div style="display: grid; gap: 24px; max-width: 860px;">
 
-<h3>Comentários</h3>
+  <!-- Detalhes principais -->
+  <div class="card">
+    <div class="detail-section">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+        <h3 style="margin:0;">{{ demanda[1] }}</h3>
+        <span class="id-chip">#{{ demanda[0] }}</span>
+      </div>
 
-{% for comentario in comentarios %}
-<div style="background:#f0f0f0; padding:10px; margin:10px 0;">
-    <p><strong>{{ comentario[3] }}</strong> em {{ comentario[4] }}</p>
-    <p>{{ comentario[2] }}</p>
-</div>
-{% endfor %}
-
-<h4>Adicionar Comentário</h4>
-<form method="POST" action="/adicionar_comentario/{{ demanda[0] }}">
-    <div>
-        <label>Seu nome:</label><br>
-        <input type="text" name="autor" size="30">
+      <div class="detail-grid">
+        <div class="detail-item">
+          <div class="di-label">Solicitante</div>
+          <div class="di-value">{{ demanda[3] }}</div>
+        </div>
+        <div class="detail-item">
+          <div class="di-label">Data de Criação</div>
+          <div class="di-value">{{ demanda[4] | formatar_data }}</div>
+        </div>
+      </div>
     </div>
-    <br>
-    <div>
-        <label>Comentário:</label><br>
-        <textarea name="comentario" rows="4" cols="50"></textarea>
+
+    <div class="detail-section">
+      <h3>Descrição</h3>
+      <div class="detail-desc">{{ demanda[2] or '—' }}</div>
     </div>
-    <br>
-    <button type="submit">Enviar Comentário</button>
-</form>
+
+    <div class="detail-section">
+      <div class="form-actions">
+        <a href="/editar/{{ demanda[0] }}" class="btn btn-primary">Editar</a>
+        <a href="/" class="btn btn-secondary">Voltar</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Comentários -->
+  <div class="card">
+    <div class="card-header">
+      <h2>Comentários</h2>
+    </div>
+    <div class="card-body">
+
+      {% if comentarios %}
+        {% for comentario in comentarios %}
+        <div class="comment-item">
+          <div class="comment-meta">
+            <strong>{{ comentario[3] }}</strong>
+            <span>&middot;</span>
+            <span>{{ comentario[4] | formatar_data }}</span>
+          </div>
+          <div class="comment-body">{{ comentario[2] }}</div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p style="color: var(--text-muted); font-size: 13.5px; margin-bottom: 20px;">Nenhum comentário ainda.</p>
+      {% endif %}
+
+      <div style="border-top: 1px solid var(--border); margin-top: 20px; padding-top: 20px;">
+        <h3 style="font-size: 14px; font-weight: 600; margin-bottom: 16px;">Adicionar Comentário</h3>
+        <form method="POST" action="/adicionar_comentario/{{ demanda[0] }}">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="autor">Seu nome</label>
+              <input class="form-control" type="text" id="autor" name="autor" placeholder="Nome" required>
+            </div>
+            <div class="form-group">
+              <label for="comentario">Comentário</label>
+              <textarea class="form-control" id="comentario" name="comentario" rows="4" placeholder="Escreva seu comentário..." required></textarea>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Enviar Comentário</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+    </div>
+  </div>
+
+</div>
 
 {% endblock %}

@@ -1,46 +1,53 @@
 {% extends "base.html" %}
+{% block page_title %}Editar Demanda #{{ demanda[0] }}{% endblock %}
 
 {% block content %}
-<h2>Editar Demanda</h2>
 
+<div class="card" style="max-width: 700px;">
+  <div class="card-header">
+    <h2>Editar Demanda <span class="id-chip">#{{ demanda[0] }}</span></h2>
+  </div>
+  <div class="card-body">
+    <form method="POST" action="/editar/{{ demanda[0] }}">
+      <div class="form-grid">
 
-<form method="POST" action="/editar/{{ demanda[0] }}">
-    <div>
-        <label>Título:</label><br>
-        <input type="text" name="titulo" value="{{ demanda[1] }}" size="50" required>
-    </div>
-    <br>
+        <div class="form-group">
+          <label for="titulo">Título</label>
+          <input class="form-control" type="text" id="titulo" name="titulo" value="{{ demanda[1] }}" required>
+        </div>
 
-    <div>
-        <label>Descrição:</label><br>
-        <textarea name="descricao" rows="5" cols="50">{{ demanda[2] }}</textarea>
-    </div>
-    <br>
+        <div class="form-group">
+          <label for="descricao">Descrição</label>
+          <textarea class="form-control" id="descricao" name="descricao" rows="5">{{ demanda[2] }}</textarea>
+        </div>
 
-    <div>
-        <label>Solicitante:</label><br>
-        <input type="text" name="solicitante" value="{{ demanda[3] }}" required>
-    </div>
-    <br>
+        <div class="form-group">
+          <label for="solicitante">Solicitante</label>
+          <input class="form-control" type="text" id="solicitante" name="solicitante" value="{{ demanda[3] }}" required>
+        </div>
 
-    <div>
-        <label>Data de Criação:</label><br>
-        <input type="text" value="{{ demanda[4] }}" disabled>
-    </div>
-    <br>
+        <div class="form-group">
+          <label>Data de Criação</label>
+          <input class="form-control" type="text" value="{{ demanda[4] | formatar_data }}" disabled>
+        </div>
 
-    <div>
-        <label>Prioridade:</label><br>
-        <select name="prioridade_id" required>
+        <div class="form-group">
+          <label for="prioridade_id">Prioridade</label>
+          <select class="form-control" id="prioridade_id" name="prioridade_id" required>
             {% for p in prioridades %}
             <option value="{{ p[0] }}" {% if p[0] == demanda[5] %}selected{% endif %}>{{ p[1] }}</option>
             {% endfor %}
-        </select>
-    </div>
-    <br>
+          </select>
+        </div>
 
-    <button type="submit">Atualizar</button>
-    <a href="/"><button type="button">Cancelar</button></a>
-</form>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Atualizar Demanda</button>
+          <a href="/" class="btn btn-secondary">Cancelar</a>
+        </div>
+
+      </div>
+    </form>
+  </div>
+</div>
 
 {% endblock %}

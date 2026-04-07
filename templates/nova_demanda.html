@@ -1,40 +1,49 @@
 {% extends "base.html" %}
+{% block page_title %}Nova Demanda{% endblock %}
 
 {% block content %}
-<h2>Nova Demanda</h2>
 
-<form method="POST" action="/nova_demanda">
-    <div>
-        <label>Título:</label><br>
-        <input type="text" name="titulo" size="50" required>
-    </div>
-    <br>
+<div class="card" style="max-width: 700px;">
+  <div class="card-header">
+    <h2>Nova Demanda</h2>
+  </div>
+  <div class="card-body">
+    <form method="POST" action="/nova_demanda">
+      <div class="form-grid">
 
-    <div>
-        <label>Descrição:</label><br>
-        <textarea name="descricao" rows="5" cols="50"></textarea>
-    </div>
-    <br>
+        <div class="form-group">
+          <label for="titulo">Título</label>
+          <input class="form-control" type="text" id="titulo" name="titulo" placeholder="Título da demanda" required>
+        </div>
 
-    <div>
-        <label>Solicitante:</label><br>
-        <input type="text" name="solicitante" required>
-    </div>
-    <br>
+        <div class="form-group">
+          <label for="descricao">Descrição</label>
+          <textarea class="form-control" id="descricao" name="descricao" rows="5" placeholder="Descreva a demanda em detalhes..."></textarea>
+        </div>
 
-    <div>
-        <label>Prioridade:</label><br>
-        <select name="prioridade_id" required>
-            <option value="">-- Selecione --</option>
+        <div class="form-group">
+          <label for="solicitante">Solicitante</label>
+          <input class="form-control" type="text" id="solicitante" name="solicitante" placeholder="Nome do solicitante" required>
+        </div>
+
+        <div class="form-group">
+          <label for="prioridade_id">Prioridade</label>
+          <select class="form-control" id="prioridade_id" name="prioridade_id" required>
+            <option value="">— Selecione uma prioridade —</option>
             {% for p in prioridades %}
             <option value="{{ p[0] }}">{{ p[1] }}</option>
             {% endfor %}
-        </select>
-    </div>
-    <br>
+          </select>
+        </div>
 
-    <button type="submit">Salvar</button>
-    <a href="/"><button type="button">Cancelar</button></a>
-</form>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Salvar Demanda</button>
+          <a href="/" class="btn btn-secondary">Cancelar</a>
+        </div>
+
+      </div>
+    </form>
+  </div>
+</div>
 
 {% endblock %}

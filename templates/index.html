@@ -1,64 +1,86 @@
 {% extends "base.html" %}
+{% block page_title %}Lista de Demandas{% endblock %}
 
 {% block content %}
-<h2>Lista de Demandas</h2>
 
-<div style="margin-bottom: 15px;">
-    <strong>Filtrar por prioridade:</strong>
-    <a href="/" {% if not filtro_ativo %}style="font-weight:bold;"{% endif %}>Todas</a>
-    {% for p in prioridades %}
-    |
-    {% if p[0]|string == filtro_ativo|string %}
-        <a href="/?prioridade={{ p[0] }}" style="font-weight:bold;">{{ p[1] }}</a>
-    {% else %}
-        <a href="/?prioridade={{ p[0] }}">{{ p[1] }}</a>
-    {% endif %}
-    {% endfor %}
+<div class="filter-bar">
+  <span class="label">Filtrar:</span>
+  <a href="/" class="pill {% if not filtro_ativo %}active{% endif %}">Todas</a>
+  {% for p in prioridades %}
+    {% if p[0] == 1 %}{% set pill_color = 'pill-low' %}
+    {% elif p[0] == 2 %}{% set pill_color = 'pill-med' %}
+    {% elif p[0] == 3 %}{% set pill_color = 'pill-high' %}
+    {% else %}{% set pill_color = '' %}{% endif %}
+    <a href="/?prioridade={{ p[0] }}" class="pill {{ pill_color }} {% if p[0]|string == filtro_ativo|string %}active{% endif %}">
+      {{ p[1] }}
+    </a>
+  {% endfor %}
 </div>
 
-<table border="1" cellpadding="10" cellspacing="0" width="100%">
-    <thead>
-        <tr bgcolor="#cccccc">
-            <th>ID</th>
-            <th>Título</th>
-            <th>Solicitante</th>
-            <th>Data</th>
-            <th>Prioridade</th>
-            <th>Ações</th>
+<div class="card">
+  <div class="card-header">
+    <h2>Demandas</h2>
+    <a href="/nova_demanda" class="btn btn-primary btn-sm">
+      <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+      </svg>
+      Nova Demanda
+    </a>
+  </div>
+
+  <div class="table-wrap">
+    {% if demandas %}
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Título</th>
+          <th>Solicitante</th>
+          <th>Data</th>
+          <th>Prioridade</th>
+          <th>Ações</th>
         </tr>
-    </thead>
-    <tbody>
+      </thead>
+      <tbody>
         {% for demanda in demandas %}
         <tr>
-            <td>{{ demanda[0] }}</td>
-            <td>{{ demanda[1] }}</td>
-            <td>{{ demanda[3] }}</td>
-            <td>{{ demanda[4] }}</td>
-            <td>
-                {% if demanda[5] == 1 %}
-                <span style="color: green; font-weight: bold;">{{ demanda[6] }}</span>
-                {% elif demanda[5] == 2 %}
-                <span style="color: #b8a000; font-weight: bold;">{{ demanda[6] }}</span>
-                {% elif demanda[5] == 3 %}
-                <span style="color: red; font-weight: bold;">{{ demanda[6] }}</span>
-                {% else %}
-                <span>-</span>
-                {% endif %}
-            </td>
-            <td>
-                <a href="/detalhes/{{ demanda[0] }}">Ver</a>
-                |
-                <a href="/editar/{{ demanda[0] }}">Editar</a>
-                |
-                <a href="/deletar/{{ demanda[0] }}" style="color:red;">Deletar</a>
-            </td>
+          <td><span class="id-chip">#{{ demanda[0] }}</span></td>
+          <td><strong>{{ demanda[1] }}</strong></td>
+          <td>{{ demanda[3] }}</td>
+          <td>{{ demanda[4] | formatar_data }}</td>
+          <td>
+            {% if demanda[5] == 1 %}
+              <span class="badge badge-low">{{ demanda[6] }}</span>
+            {% elif demanda[5] == 2 %}
+              <span class="badge badge-med">{{ demanda[6] }}</span>
+            {% elif demanda[5] == 3 %}
+              <span class="badge badge-high">{{ demanda[6] }}</span>
+            {% else %}
+              <span class="badge badge-unknown">—</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="actions">
+              <a href="/detalhes/{{ demanda[0] }}" class="btn btn-secondary btn-sm">Ver</a>
+              <a href="/editar/{{ demanda[0] }}" class="btn btn-secondary btn-sm">Editar</a>
+              <a href="/deletar/{{ demanda[0] }}" class="btn btn-danger btn-sm"
+                 onclick="return confirm('Deseja realmente excluir esta demanda?')">Excluir</a>
+            </div>
+          </td>
         </tr>
         {% endfor %}
-    </tbody>
-</table>
-
-
-<br><br>
-<a href="/nova_demanda"><button>+ Nova Demanda</button></a>
+      </tbody>
+    </table>
+    {% else %}
+    <div class="no-data">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+        <path stroke-linecap="round" stroke-linejoin="round"
+          d="M9 17v-2a4 4 0 014-4h0a4 4 0 014 4v2M3 17v-2a4 4 0 014-4h0"/>
+      </svg>
+      <p>Nenhuma demanda encontrada.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
 
 {% endblock %}
