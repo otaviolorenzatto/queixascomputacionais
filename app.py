@@ -49,7 +49,7 @@ def nova_demanda():
     if request.method == 'POST':
         titulo = request.form['titulo']
         descricao = request.form['descricao']
-        solicitante = request.form['solicitante']
+        solicitante_id = request.form['solicitante_id']
         prioridade_id = request.form['prioridade_id']
 
         conn = sqlite3.connect('demandas.db')
@@ -58,8 +58,8 @@ def nova_demanda():
         data_criacao = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 
         cursor.execute(
-            "INSERT INTO demandas (titulo, descricao, solicitante, data_criacao, prioridade_id) VALUES (?, ?, ?, ?, ?)",
-            (titulo, descricao, solicitante, data_criacao, prioridade_id))
+            "INSERT INTO demandas (titulo, descricao, data_criacao, prioridade_id, solicitante_id) VALUES (?, ?, ?, ?, ?)",
+            (titulo, descricao, data_criacao, prioridade_id, solicitante_id))
         conn.commit()
         conn.close()
 
@@ -68,9 +68,10 @@ def nova_demanda():
 
     conn = sqlite3.connect('demandas.db')
     cursor = conn.cursor()
+    solicitantes = cursor.execute('SELECT * FROM solicitante').fetchall()
     prioridades = cursor.execute('SELECT * FROM prioridade').fetchall()
     conn.close()
-    return render_template('nova_demanda.html', prioridades=prioridades)
+    return render_template('nova_demanda.html', prioridades=prioridades, solicitantes=solicitantes)
 
 
 @app.route('/editar/<id>', methods=['GET', 'POST'])
@@ -81,19 +82,20 @@ def editar(id):
     if request.method == 'POST':
         titulo = request.form['titulo']
         descricao = request.form['descricao']
-        solicitante = request.form['solicitante']
+        solicitante_id = request.form['solicitante_id']
         prioridade_id = request.form['prioridade_id']
 
         cursor.execute(
-            f"UPDATE demandas SET titulo='{titulo}', descricao='{descricao}', solicitante='{solicitante}', prioridade_id={prioridade_id} WHERE id={id}")
+            f"UPDATE demandas SET titulo='{titulo}', descricao='{descricao}', solicitante_id='{solicitante_id}', prioridade_id={prioridade_id} WHERE id={id}")
         conn.commit()
         conn.close()
         return redirect('/')
 
     demanda = cursor.execute(f'SELECT * FROM demandas WHERE id={id}').fetchone()
     prioridades = cursor.execute('SELECT * FROM prioridade').fetchall()
+    solicitantes = cursor.execute('SELECT * FROM solicitante').fetchall()
     conn.close()
-    return render_template('editar.html', demanda=demanda, prioridades=prioridades)
+    return render_template('editar.html', demanda=demanda, prioridades=prioridades, solicitantes=solicitantes)
 
 
 @app.route('/deletar/<id>')
@@ -112,25 +114,35 @@ def buscar():
     termo = request.args.get('q')
     conn = sqlite3.connect('demandas.db')
     cursor = conn.cursor()
+    solicitantes = cursor.execute('SELECT * FROM solicitante').fetchall()
     prioridades = cursor.execute('SELECT * FROM prioridade').fetchall()
     resultados = cursor.execute(
-        f"SELECT d.*, p.descricao FROM demandas d LEFT JOIN prioridade p ON d.prioridade_id = p.id WHERE d.titulo LIKE '%{termo}%'"
+        f"SELECT d.*, p.descricao, s.nome
+        FROM demandas d 
+        LEFT JOIN prioridade p ON d.prioridade_id = p.id 
+        LEFT JOIN solicitante s ON s.id = d.solicitante_id
+        WHERE d.titulo LIKE '%{termo}%'"
     ).fetchall()
     conn.close()
-    return render_template('index.html', demandas=resultados, prioridades=prioridades)
+    return render_template('index.html', demandas=resultados, prioridades=prioridades, solicitantes=solicitantes)
 
 
 # @app.route('/admin')
 # def admin():
 #     return 'Área administrativa'
 
+
+##vai dar brete
 @app.route('/detalhes/<id>')
 def detalhes(id):
     conn = sqlite3.connect('demandas.db')
     cursor = conn.cursor()
     demanda = cursor.execute(f'SELECT * FROM demandas WHERE id={id}').fetchone()
-
-    comentarios = cursor.execute(f'SELECT * FROM comentarios WHERE demanda_id={id}').fetchall()
+    solicitantes = cursor.execute('SELECT * FROM solicitante').fetchall() 
+    comentarios = cursor.execute(f'SELECT comentarios.*, s.nome 
+    FROM comentarios 
+    LEFT JOIN solicitantes s ON s.id = comentarios.solicitante_id 
+    WHERE demanda_id={id}').fetchall()
     conn.close()
 
     return render_template('detalhes.html', demanda=demanda, comentarios=comentarios)
@@ -139,12 +151,12 @@ def detalhes(id):
 @app.route('/adicionar_comentario/<demanda_id>', methods=['POST'])
 def adicionar_comentario(demanda_id):
     comentario = request.form['comentario']
-    autor = request.form['autor']
+    solicitante_id = request.form['solicitante_id']
 
     conn = sqlite3.connect('demandas.db')
     cursor = conn.cursor()
     cursor.execute(
-        f"INSERT INTO comentarios (demanda_id, comentario, autor, data) VALUES ({demanda_id}, '{comentario}', '{autor}', '{datetime.now()}')")
+        f"INSERT INTO comentarios (demanda_id, comentario, data, solicitante_id) VALUES ({demanda_id}, '{comentario}', '{datetime.now()}',  '{solicitante_id}')")
     conn.commit()
     conn.close()
 
