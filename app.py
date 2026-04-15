@@ -117,11 +117,11 @@ def buscar():
     solicitantes = cursor.execute('SELECT * FROM solicitante').fetchall()
     prioridades = cursor.execute('SELECT * FROM prioridade').fetchall()
     resultados = cursor.execute(
-        f"SELECT d.*, p.descricao, s.nome
+        f"""SELECT d.*, p.descricao, s.nome
         FROM demandas d 
         LEFT JOIN prioridade p ON d.prioridade_id = p.id 
         LEFT JOIN solicitante s ON s.id = d.solicitante_id
-        WHERE d.titulo LIKE '%{termo}%'"
+        WHERE d.titulo LIKE '%{termo}%'"""
     ).fetchall()
     conn.close()
     return render_template('index.html', demandas=resultados, prioridades=prioridades, solicitantes=solicitantes)
@@ -139,10 +139,10 @@ def detalhes(id):
     cursor = conn.cursor()
     demanda = cursor.execute(f'SELECT * FROM demandas WHERE id={id}').fetchone()
     solicitantes = cursor.execute('SELECT * FROM solicitante').fetchall() 
-    comentarios = cursor.execute(f'SELECT comentarios.*, s.nome 
+    comentarios = cursor.execute(f"""SELECT comentarios.*, s.nome 
     FROM comentarios 
     LEFT JOIN solicitantes s ON s.id = comentarios.solicitante_id 
-    WHERE demanda_id={id}').fetchall()
+    WHERE demanda_id={id}""").fetchall()
     conn.close()
 
     return render_template('detalhes.html', demanda=demanda, comentarios=comentarios)
