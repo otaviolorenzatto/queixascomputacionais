@@ -33,12 +33,17 @@ def index():
     prioridades = cursor.execute('SELECT * FROM prioridade').fetchall()
     if prioridade_filtro:
         demandas = cursor.execute(
-            'SELECT d.*, p.descricao FROM demandas d LEFT JOIN prioridade p ON d.prioridade_id = p.id WHERE d.prioridade_id = ?',
+            'SELECT d.*, p.descricao, s.nome FROM demandas d '
+            'LEFT JOIN prioridade p ON d.prioridade_id = p.id '
+            'LEFT JOIN solicitante s ON d.solicitante_id = s.id '
+            'WHERE d.prioridade_id = ?',
             (prioridade_filtro,)
         ).fetchall()
     else:
         demandas = cursor.execute(
-            'SELECT d.*, p.descricao FROM demandas d LEFT JOIN prioridade p ON d.prioridade_id = p.id'
+            'SELECT d.*, p.descricao, s.nome FROM demandas d '
+            'LEFT JOIN prioridade p ON d.prioridade_id = p.id '
+            'LEFT JOIN solicitante s ON d.solicitante_id = s.id'
         ).fetchall()
     conn.close()
     return render_template('index.html', demandas=demandas, prioridades=prioridades, filtro_ativo=prioridade_filtro)
@@ -91,7 +96,7 @@ def editar(id):
         conn.close()
         return redirect('/')
 
-    demanda = cursor.execute(f'SELECT * FROM demandas WHERE id={id}').fetchone()
+    demanda = cursor.execute(f'SELECT d.*, s.nome FROM demandas d JOIN solicitante s ON s.id = d.solicitante_id WHERE d.id={id}').fetchone()
     prioridades = cursor.execute('SELECT * FROM prioridade').fetchall()
     solicitantes = cursor.execute('SELECT * FROM solicitante').fetchall()
     conn.close()
@@ -137,7 +142,7 @@ def buscar():
 def detalhes(id):
     conn = sqlite3.connect('demandas.db')
     cursor = conn.cursor()
-    demanda = cursor.execute(f'SELECT * FROM demandas LEFT JOIN solicitante s ON s.id = demandas.solicitante_id WHERE demandas.id={id}').fetchone()
+    demanda = cursor.execute(f'SELECT d.*, s.nome FROM demandas d JOIN solicitante s ON s.id = d.solicitante_id WHERE d.id={id}').fetchone()
     solicitantes = cursor.execute('SELECT * FROM solicitante').fetchall() 
     comentarios = cursor.execute(f"""SELECT comentarios.*, s.nome 
     FROM comentarios 

@@ -22,20 +22,25 @@
         </div>
 
         <div class="form-group">
-          <label for="solicitante">Solicitante</label>
-          <input class="form-control" type="text" id="solicitante" name="solicitante" value="{{ demanda[3] }}" required>
+          <label for="solicitante_id">Solicitante</label>
+          <select class="form-control" id="solicitante_id" name="solicitante_id" required>
+            <option value="">— Selecione um solicitante —</option>
+            {% for s in solicitantes %}
+              <option value="{{ s[0] }}" {% if s[0] == demanda[5] %}selected{% endif %}>{{ s[1] }}</option>
+            {% endfor %}
+          </select>
         </div>
 
         <div class="form-group">
           <label>Data de Criação</label>
-          <input class="form-control" type="text" value="{{ demanda[4] | formatar_data }}" disabled>
+          <input class="form-control" type="text" value="{{ demanda[3] | formatar_data }}" disabled>
         </div>
 
         <div class="form-group">
           <label for="prioridade_id">Prioridade</label>
           <select class="form-control" id="prioridade_id" name="prioridade_id" required>
             {% for p in prioridades %}
-            <option value="{{ p[0] }}" {% if p[0] == demanda[5] %}selected{% endif %}>{{ p[1] }}</option>
+            <option value="{{ p[0] }}" {% if p[0] == demanda[4] %}selected{% endif %}>{{ p[1] }}</option>
             {% endfor %}
           </select>
         </div>
