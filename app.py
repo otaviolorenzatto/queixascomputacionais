@@ -33,17 +33,17 @@ def index():
     prioridades = cursor.execute('SELECT * FROM prioridade').fetchall()
     if prioridade_filtro:
         demandas = cursor.execute(
-            'SELECT d.*, p.descricao, s.nome FROM demandas d '
-            'LEFT JOIN prioridade p ON d.prioridade_id = p.id '
-            'LEFT JOIN solicitante s ON d.solicitante_id = s.id '
-            'WHERE d.prioridade_id = ?',
+            '''SELECT d.*, p.descricao, s.nome FROM demandas d 
+             LEFT JOIN prioridade p ON d.prioridade_id = p.id 
+             LEFT JOIN solicitante s ON d.solicitante_id = s.id 
+             WHERE d.prioridade_id = ?''',
             (prioridade_filtro,)
         ).fetchall()
     else:
         demandas = cursor.execute(
-            'SELECT d.*, p.descricao, s.nome FROM demandas d '
-            'LEFT JOIN prioridade p ON d.prioridade_id = p.id '
-            'LEFT JOIN solicitante s ON d.solicitante_id = s.id'
+            '''SELECT d.*, p.descricao, s.nome FROM demandas d 
+             LEFT JOIN prioridade p ON d.prioridade_id = p.id 
+             LEFT JOIN solicitante s ON d.solicitante_id = s.id'''
         ).fetchall()
     conn.close()
     return render_template('index.html', demandas=demandas, prioridades=prioridades, filtro_ativo=prioridade_filtro)

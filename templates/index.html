@@ -46,14 +46,14 @@
         <tr>
           <td><span class="id-chip">#{{ demanda[0] }}</span></td>
           <td><strong>{{ demanda[1] }}</strong></td>
-          <td>{{ demanda[3] }}</td>
-          <td>{{ demanda[4] | formatar_data }}</td>
+          <td>{{ demanda[7] }}</td>
+          <td>{{ demanda[3] | formatar_data }}</td>
           <td>
-            {% if demanda[5] == 1 %}
+            {% if demanda[4] == 1 %}
               <span class="badge badge-low">{{ demanda[6] }}</span>
-            {% elif demanda[5] == 2 %}
+            {% elif demanda[4] == 2 %}
               <span class="badge badge-med">{{ demanda[6] }}</span>
-            {% elif demanda[5] == 3 %}
+            {% elif demanda[4] == 3 %}
               <span class="badge badge-high">{{ demanda[6] }}</span>
             {% else %}
               <span class="badge badge-unknown">—</span>
