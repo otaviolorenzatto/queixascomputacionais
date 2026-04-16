@@ -137,15 +137,15 @@ def buscar():
 def detalhes(id):
     conn = sqlite3.connect('demandas.db')
     cursor = conn.cursor()
-    demanda = cursor.execute(f'SELECT * FROM demandas WHERE id={id}').fetchone()
+    demanda = cursor.execute(f'SELECT * FROM demandas LEFT JOIN solicitante s ON s.id = demandas.solicitante_id WHERE demandas.id={id}').fetchone()
     solicitantes = cursor.execute('SELECT * FROM solicitante').fetchall() 
     comentarios = cursor.execute(f"""SELECT comentarios.*, s.nome 
     FROM comentarios 
-    LEFT JOIN solicitantes s ON s.id = comentarios.solicitante_id 
+    LEFT JOIN solicitante s ON s.id = comentarios.solicitante_id 
     WHERE demanda_id={id}""").fetchall()
     conn.close()
 
-    return render_template('detalhes.html', demanda=demanda, comentarios=comentarios)
+    return render_template('detalhes.html', demanda=demanda, comentarios=comentarios, solicitantes=solicitantes)
 
 
 @app.route('/adicionar_comentario/<demanda_id>', methods=['POST'])
