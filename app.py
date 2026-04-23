@@ -28,25 +28,38 @@ def get_db():
 @app.route('/')
 def index():
     prioridade_filtro = request.args.get('prioridade')
+    solicitante_filtro = request.args.get('solicitante')
+
     conn = sqlite3.connect('demandas.db')
     cursor = conn.cursor()
     prioridades = cursor.execute('SELECT * FROM prioridade').fetchall()
+    solicitantes = cursor.execute('SELECT * FROM solicitante ORDER BY nome').fetchall()
+
+    query = '''SELECT d.*, p.descricao, s.nome FROM demandas d 
+               LEFT JOIN prioridade p ON d.prioridade_id = p.id 
+               LEFT JOIN solicitante s ON d.solicitante_id = s.id
+               WHERE 1=1'''
+    params = []
+
     if prioridade_filtro:
-        demandas = cursor.execute(
-            '''SELECT d.*, p.descricao, s.nome FROM demandas d 
-             LEFT JOIN prioridade p ON d.prioridade_id = p.id 
-             LEFT JOIN solicitante s ON d.solicitante_id = s.id 
-             WHERE d.prioridade_id = ?''',
-            (prioridade_filtro,)
-        ).fetchall()
-    else:
-        demandas = cursor.execute(
-            '''SELECT d.*, p.descricao, s.nome FROM demandas d 
-             LEFT JOIN prioridade p ON d.prioridade_id = p.id 
-             LEFT JOIN solicitante s ON d.solicitante_id = s.id'''
-        ).fetchall()
+        query += ' AND d.prioridade_id = ?'
+        params.append(prioridade_filtro)
+
+    if solicitante_filtro:
+        query += ' AND d.solicitante_id = ?'
+        params.append(solicitante_filtro)
+
+    demandas = cursor.execute(query, params).fetchall()
     conn.close()
-    return render_template('index.html', demandas=demandas, prioridades=prioridades, filtro_ativo=prioridade_filtro)
+
+    return render_template(
+        'index.html',
+        demandas=demandas,
+        prioridades=prioridades,
+        solicitantes=solicitantes,
+        filtro_ativo=prioridade_filtro,
+        solicitante_filtro_ativo=solicitante_filtro
+    )
 
 
 @app.route('/nova_demanda', methods=['GET', 'POST'])
@@ -132,18 +145,12 @@ def buscar():
     return render_template('index.html', demandas=resultados, prioridades=prioridades, solicitantes=solicitantes)
 
 
-# @app.route('/admin')
-# def admin():
-#     return 'Área administrativa'
-
-
-##vai dar brete
 @app.route('/detalhes/<id>')
 def detalhes(id):
     conn = sqlite3.connect('demandas.db')
     cursor = conn.cursor()
     demanda = cursor.execute(f'SELECT d.*, s.nome FROM demandas d JOIN solicitante s ON s.id = d.solicitante_id WHERE d.id={id}').fetchone()
-    solicitantes = cursor.execute('SELECT * FROM solicitante').fetchall() 
+    solicitantes = cursor.execute('SELECT * FROM solicitante').fetchall()
     comentarios = cursor.execute(f"""SELECT comentarios.*, s.nome 
     FROM comentarios 
     LEFT JOIN solicitante s ON s.id = comentarios.solicitante_id 

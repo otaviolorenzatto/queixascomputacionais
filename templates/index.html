@@ -3,24 +3,48 @@
 
 {% block content %}
 
+<!-- Filtro por Prioridade -->
 <div class="filter-bar">
-  <span class="label">Filtrar:</span>
-  <a href="/" class="pill {% if not filtro_ativo %}active{% endif %}">Todas</a>
+  <span class="label">Prioridade:</span>
+  <a href="/?{% if solicitante_filtro_ativo %}solicitante={{ solicitante_filtro_ativo }}{% endif %}"
+    class="pill {% if not filtro_ativo %}active{% endif %}">Todas</a>
   {% for p in prioridades %}
-  {% if p[0] == 1 %}{% set pill_color = 'pill-low' %}
-  {% elif p[0] == 2 %}{% set pill_color = 'pill-med' %}
-  {% elif p[0] == 3 %}{% set pill_color = 'pill-high' %}
-  {% else %}{% set pill_color = '' %}{% endif %}
-  <a href="/?prioridade={{ p[0] }}"
-    class="pill {{ pill_color }} {% if p[0]|string == filtro_ativo|string %}active{% endif %}">
-    {{ p[1] }}
-  </a>
+    {% if p[0] == 1 %}{% set pill_color = 'pill-low' %}
+    {% elif p[0] == 2 %}{% set pill_color = 'pill-med' %}
+    {% elif p[0] == 3 %}{% set pill_color = 'pill-high' %}
+    {% else %}{% set pill_color = '' %}{% endif %}
+    <a href="/?prioridade={{ p[0] }}{% if solicitante_filtro_ativo %}&solicitante={{ solicitante_filtro_ativo }}{% endif %}"
+      class="pill {{ pill_color }} {% if p[0]|string == filtro_ativo|string %}active{% endif %}">
+      {{ p[1] }}
+    </a>
+  {% endfor %}
+</div>
+
+<!-- Filtro por Solicitante -->
+<div class="filter-bar">
+  <span class="label">Solicitante:</span>
+  <a href="/?{% if filtro_ativo %}prioridade={{ filtro_ativo }}{% endif %}"
+    class="pill {% if not solicitante_filtro_ativo %}active{% endif %}">Todos</a>
+  {% for s in solicitantes %}
+    <a href="/?{% if filtro_ativo %}prioridade={{ filtro_ativo }}&{% endif %}solicitante={{ s[0] }}"
+      class="pill {% if s[0]|string == solicitante_filtro_ativo|string %}active{% endif %}">
+      {{ s[1] }}
+    </a>
   {% endfor %}
 </div>
 
 <div class="card">
   <div class="card-header">
-    <h2>Demandas</h2>
+    <h2>Demandas
+      {% if filtro_ativo or solicitante_filtro_ativo %}
+        <span style="font-size:12px; font-weight:400; color:var(--text-muted); margin-left:8px;">
+          {{ demandas|length }} resultado(s)
+          {% if filtro_ativo or solicitante_filtro_ativo %}
+            &mdash; <a href="/" style="color:var(--accent); text-decoration:none;">Limpar filtros</a>
+          {% endif %}
+        </span>
+      {% endif %}
+    </h2>
     <div style="display: flex; gap: 8px;">
       <a href="/nova_demanda" class="btn btn-primary btn-sm">
         <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
