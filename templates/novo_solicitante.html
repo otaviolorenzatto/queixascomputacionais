@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block page_title %}Novo Solicitante{% endblock %}
+
+{% block content %}
+
+<div class="card" style="max-width: 700px;">
+    <div class="card-header">
+        <h2>Novo Solicitante</h2>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="/novo_solicitante">
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label for="nome">Nome</label>
+                    <input class="form-control" type="text" id="nome" name="nome"
+                        placeholder="Nome completo do solicitante" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input class="form-control" type="email" id="email" name="email" placeholder="email@example.com"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label for="funcao">Função</label>
+                    <input class="form-control" type="text" id="funcao" name="funcao"
+                        placeholder="Ex: Desenvolvedor, Analista de TI" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="setor">Setor</label>
+                    <input class="form-control" type="text" id="setor" name="setor" placeholder="Ex: Tech Team, Suporte"
+                        required>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Salvar Solicitante</button>
+                    <a href="/" class="btn btn-secondary">Cancelar</a>
+                </div>
+
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

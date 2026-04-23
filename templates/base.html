@@ -1,112 +1,80 @@
 <!doctype html>
 <html lang="pt-BR">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>GD - Gestão de Demandas</title>
-    <link
-      rel="stylesheet"
-      href="{{ url_for('static', filename='style.css') }}"
-    />
-  </head>
-  <body>
-    {% set path = request.path %}
-    <div class="layout">
-      <!-- SIDEBAR -->
-      <aside class="sidebar">
-        <div class="sidebar-brand">
-          <div class="brand-name">GD</div>
-          <div class="brand-sub">Sistema para Gestão de Demandas Internas</div>
-        </div>
 
-        <nav class="sidebar-nav">
-          <a href="/" class="{{ 'active' if path == '/' else '' }}">
-            <svg
-              class="nav-icon"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M3 7h18M3 12h18M3 17h18"
-              />
-            </svg>
-            Demandas
-          </a>
-          <a
-            href="/nova_demanda"
-            class="{{ 'active' if path == '/nova_demanda' else '' }}"
-          >
-            <svg
-              class="nav-icon"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M12 4v16m8-8H4"
-              />
-            </svg>
-            Nova Demanda
-          </a>
-        </nav>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GD - Gestão de Demandas</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
 
-        <div class="sidebar-footer">GD v2.0 &mdash; 2026</div>
-      </aside>
-
-      <!-- MAIN -->
-      <div class="main">
-        <header class="topbar">
-          <span class="topbar-title"
-            >{% block page_title %}Demandas{% endblock %}</span
-          >
-          <form class="topbar-search" action="/buscar" method="GET">
-            <input type="text" name="q" placeholder="Buscar demanda..." />
-            <button type="submit">
-              <svg
-                width="14"
-                height="14"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                stroke-width="2.5"
-              >
-                <circle cx="11" cy="11" r="8" />
-                <path stroke-linecap="round" d="m21 21-4.35-4.35" />
-              </svg>
-            </button>
-          </form>
-        </header>
-
-        {% with messages = get_flashed_messages() %} {% if messages %} {% for
-        message in messages %}
-        <div class="alert alert-success">
-          <svg
-            width="16"
-            height="16"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M5 13l4 4L19 7"
-            />
-          </svg>
-          {{ message }}
-        </div>
-        {% endfor %} {% endif %} {% endwith %}
-
-        <div class="page-body">{% block content %}{% endblock %}</div>
+<body>
+  {% set path = request.path %}
+  <div class="layout">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-name">GD</div>
+        <div class="brand-sub">Sistema para Gestão de Demandas Internas</div>
       </div>
+
+      <nav class="sidebar-nav">
+        <a href="/" class="{{ 'active' if path == '/' else '' }}">
+          <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7h18M3 12h18M3 17h18" />
+          </svg>
+          Demandas
+        </a>
+        <a href="/nova_demanda" class="{{ 'active' if path == '/nova_demanda' else '' }}">
+          <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          Nova Demanda
+        </a>
+        <a href="/novo_solicitante" class="{{ 'active' if path == '/novo_solicitante' else '' }}">
+          <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+              stroke="currentColor" style="width: 100px; height: 100px;">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM3 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 9.374 21c-2.331 0-4.512-.645-6.374-1.766Z" />
+            </svg>
+          </svg>
+          Novo Solicitante
+        </a>
+
+      </nav>
+
+      <div class="sidebar-footer">GD v2.0 &mdash; 2026</div>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main">
+      <header class="topbar">
+        <span class="topbar-title">{% block page_title %}Demandas{% endblock %}</span>
+        <form class="topbar-search" action="/buscar" method="GET">
+          <input type="text" name="q" placeholder="Buscar demanda..." />
+          <button type="submit">
+            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <circle cx="11" cy="11" r="8" />
+              <path stroke-linecap="round" d="m21 21-4.35-4.35" />
+            </svg>
+          </button>
+        </form>
+      </header>
+
+      {% with messages = get_flashed_messages() %} {% if messages %} {% for
+      message in messages %}
+      <div class="alert alert-success">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+        {{ message }}
+      </div>
+      {% endfor %} {% endif %} {% endwith %}
+
+      <div class="page-body">{% block content %}{% endblock %}</div>
     </div>
-  </body>
+  </div>
+</body>
+
 </html>

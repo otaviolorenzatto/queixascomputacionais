@@ -168,6 +168,33 @@ def adicionar_comentario(demanda_id):
     return redirect(f'/detalhes/{demanda_id}')
 
 
+@app.route('/novo_solicitante', methods=['GET', 'POST'])
+def novo_solicitante():
+    if request.method == 'POST':
+        nome = request.form['nome']
+        email = request.form['email']
+        funcao = request.form['funcao']
+        setor = request.form['setor']
+
+        conn = sqlite3.connect('demandas.db')
+        cursor = conn.cursor()
+
+        try:
+            cursor.execute(
+                "INSERT INTO solicitante (nome, email, funcao, setor) VALUES (?, ?, ?, ?)",
+                (nome, email, funcao, setor))
+            conn.commit()
+            conn.close()
+            flash('Solicitante cadastrado com sucesso!')
+            return redirect('/')
+        except sqlite3.IntegrityError:
+            conn.close()
+            flash('Email já cadastrado!')
+            return redirect('/novo_solicitante')
+
+    return render_template('novo_solicitante.html')
+
+
 def calcular_prazo(data_inicio):
     return "30 dias"
 
