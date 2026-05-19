@@ -9,13 +9,13 @@
   <a href="/?{% if solicitante_filtro_ativo %}solicitante={{ solicitante_filtro_ativo }}{% endif %}"
     class="pill {% if not filtro_ativo %}active{% endif %}">Todas</a>
   {% for p in prioridades %}
-    {% if p[0] == 1 %}{% set pill_color = 'pill-low' %}
-    {% elif p[0] == 2 %}{% set pill_color = 'pill-med' %}
-    {% elif p[0] == 3 %}{% set pill_color = 'pill-high' %}
+    {% if p['id'] == 1 %}{% set pill_color = 'pill-low' %}
+    {% elif p['id'] == 2 %}{% set pill_color = 'pill-med' %}
+    {% elif p['id'] == 3 %}{% set pill_color = 'pill-high' %}
     {% else %}{% set pill_color = '' %}{% endif %}
-    <a href="/?prioridade={{ p[0] }}{% if solicitante_filtro_ativo %}&solicitante={{ solicitante_filtro_ativo }}{% endif %}"
-      class="pill {{ pill_color }} {% if p[0]|string == filtro_ativo|string %}active{% endif %}">
-      {{ p[1] }}
+    <a href="/?prioridade={{ p['id'] }}{% if solicitante_filtro_ativo %}&solicitante={{ solicitante_filtro_ativo }}{% endif %}"
+      class="pill {{ pill_color }} {% if p['id']|string == filtro_ativo|string %}active{% endif %}">
+      {{ p['descricao'] }}
     </a>
   {% endfor %}
 </div>
@@ -26,9 +26,9 @@
   <a href="/?{% if filtro_ativo %}prioridade={{ filtro_ativo }}{% endif %}"
     class="pill {% if not solicitante_filtro_ativo %}active{% endif %}">Todos</a>
   {% for s in solicitantes %}
-    <a href="/?{% if filtro_ativo %}prioridade={{ filtro_ativo }}&{% endif %}solicitante={{ s[0] }}"
-      class="pill {% if s[0]|string == solicitante_filtro_ativo|string %}active{% endif %}">
-      {{ s[1] }}
+    <a href="/?{% if filtro_ativo %}prioridade={{ filtro_ativo }}&{% endif %}solicitante={{ s['id'] }}"
+      class="pill {% if s['id']|string == solicitante_filtro_ativo|string %}active{% endif %}">
+      {{ s['nome'] }}
     </a>
   {% endfor %}
 </div>
@@ -36,9 +36,12 @@
 <div class="card">
   <div class="card-header">
     <h2>Demandas
-      {% if filtro_ativo or solicitante_filtro_ativo %}
+      {% if filtro_ativo or solicitante_filtro_ativo or termo_busca %}
         <span style="font-size:12px; font-weight:400; color:var(--text-muted); margin-left:8px;">
           {{ demandas|length }} resultado(s)
+          {% if termo_busca %}
+            &mdash; busca: “{{ termo_busca }}”
+          {% endif %}
           {% if filtro_ativo or solicitante_filtro_ativo %}
             &mdash; <a href="/" style="color:var(--accent); text-decoration:none;">Limpar filtros</a>
           {% endif %}
@@ -63,7 +66,10 @@
           <th>ID</th>
           <th>Título</th>
           <th>Solicitante</th>
-          <th>Data</th>
+          <th>Responsável</th>
+          <th>Status</th>
+          <th>Data criação</th>
+          <th>Prevista</th>
           <th>Prioridade</th>
           <th>Ações</th>
         </tr>
@@ -71,26 +77,34 @@
       <tbody>
         {% for demanda in demandas %}
         <tr>
-          <td><span class="id-chip">#{{ demanda[0] }}</span></td>
-          <td><strong>{{ demanda[1] }}</strong></td>
-          <td>{{ demanda[7] }}</td>
-          <td>{{ demanda[3] | formatar_data }}</td>
+          <td><span class="id-chip">#{{ demanda['id'] }}</span></td>
+          <td><strong>{{ demanda['titulo'] }}</strong></td>
+          <td>{{ demanda['solicitante_nome'] or '—' }}</td>
+          <td>{{ demanda['responsavel_nome'] or 'Sem responsável' }}</td>
+          <td><span class="badge badge-status">{{ demanda['status_descricao'] or '—' }}</span></td>
+          <td>{{ demanda['data_criacao'] | formatar_data }}</td>
+          <td>{{ demanda['data_prevista_resolucao'] | formatar_data }}</td>
           <td>
-            {% if demanda[4] == 1 %}
-            <span class="badge badge-low">{{ demanda[6] }}</span>
-            {% elif demanda[4] == 2 %}
-            <span class="badge badge-med">{{ demanda[6] }}</span>
-            {% elif demanda[4] == 3 %}
-            <span class="badge badge-high">{{ demanda[6] }}</span>
+            {% set pid = demanda['prioridade_id'] %}
+            {% if pid == 1 %}
+            <span class="badge badge-low">{{ demanda['prioridade_descricao'] }}</span>
+            {% elif pid == 2 %}
+            <span class="badge badge-med">{{ demanda['prioridade_descricao'] }}</span>
+            {% elif pid == 3 %}
+              {% if demanda['eh_critica'] %}
+              <span class="badge badge-critical" title="Prioridade alta com prazo de resolução excedido">Alto — crítica</span>
+              {% else %}
+              <span class="badge badge-high">{{ demanda['prioridade_descricao'] }}</span>
+              {% endif %}
             {% else %}
             <span class="badge badge-unknown">—</span>
             {% endif %}
           </td>
           <td>
             <div class="actions">
-              <a href="/detalhes/{{ demanda[0] }}" class="btn btn-secondary btn-sm">Ver</a>
-              <a href="/editar/{{ demanda[0] }}" class="btn btn-secondary btn-sm">Editar</a>
-              <a href="/deletar/{{ demanda[0] }}" class="btn btn-danger btn-sm"
+              <a href="/detalhes/{{ demanda['id'] }}" class="btn btn-secondary btn-sm">Ver</a>
+              <a href="/editar/{{ demanda['id'] }}" class="btn btn-secondary btn-sm">Editar</a>
+              <a href="/deletar/{{ demanda['id'] }}" class="btn btn-danger btn-sm"
                 onclick="return confirm('Deseja realmente excluir esta demanda?')">Excluir</a>
             </div>
           </td>

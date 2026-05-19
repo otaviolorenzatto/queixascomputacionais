@@ -1,24 +1,24 @@
 {% extends "base.html" %}
-{% block page_title %}Editar Demanda #{{ demanda[0] }}{% endblock %}
+{% block page_title %}Editar Demanda #{{ demanda['id'] }}{% endblock %}
 
 {% block content %}
 
 <div class="card" style="max-width: 700px;">
   <div class="card-header">
-    <h2>Editar Demanda <span class="id-chip">#{{ demanda[0] }}</span></h2>
+    <h2>Editar Demanda <span class="id-chip">#{{ demanda['id'] }}</span></h2>
   </div>
   <div class="card-body">
-    <form method="POST" action="/editar/{{ demanda[0] }}">
+    <form method="POST" action="/editar/{{ demanda['id'] }}">
       <div class="form-grid">
 
         <div class="form-group">
           <label for="titulo">Título</label>
-          <input class="form-control" type="text" id="titulo" name="titulo" value="{{ demanda[1] }}" required>
+          <input class="form-control" type="text" id="titulo" name="titulo" value="{{ demanda['titulo'] }}" required>
         </div>
 
         <div class="form-group">
           <label for="descricao">Descrição</label>
-          <textarea class="form-control" id="descricao" name="descricao" rows="5">{{ demanda[2] }}</textarea>
+          <textarea class="form-control" id="descricao" name="descricao" rows="5">{{ demanda['descricao'] or '' }}</textarea>
         </div>
 
         <div class="form-group">
@@ -26,24 +26,56 @@
           <select class="form-control" id="solicitante_id" name="solicitante_id" required>
             <option value="">— Selecione um solicitante —</option>
             {% for s in solicitantes %}
-              <option value="{{ s[0] }}" {% if s[0] == demanda[5] %}selected{% endif %}>{{ s[1] }}</option>
+              <option value="{{ s['id'] }}" {% if s['id'] == demanda['solicitante_id'] %}selected{% endif %}>{{ s['nome'] }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="responsavel_id">Responsável</label>
+          <select class="form-control" id="responsavel_id" name="responsavel_id">
+            <option value="">— Sem responsável —</option>
+            {% for r in responsaveis %}
+              <option value="{{ r['id'] }}" {% if demanda['responsavel_id'] and r['id'] == demanda['responsavel_id'] %}selected{% endif %}>{{ r['nome'] }}</option>
             {% endfor %}
           </select>
         </div>
 
         <div class="form-group">
           <label>Data de Criação</label>
-          <input class="form-control" type="text" value="{{ demanda[3] | formatar_data }}" disabled>
+          <input class="form-control" type="text" value="{{ demanda['data_criacao'] | formatar_data }}" disabled>
+        </div>
+
+        <div class="form-group">
+          <label for="data_prevista_resolucao">Data prevista para resolução</label>
+          <input class="form-control" type="datetime-local" id="data_prevista_resolucao" name="data_prevista_resolucao"
+            value="{{ demanda['data_prevista_resolucao'] | para_entrada_data_hora }}">
         </div>
 
         <div class="form-group">
           <label for="prioridade_id">Prioridade</label>
           <select class="form-control" id="prioridade_id" name="prioridade_id" required>
             {% for p in prioridades %}
-            <option value="{{ p[0] }}" {% if p[0] == demanda[4] %}selected{% endif %}>{{ p[1] }}</option>
+            <option value="{{ p['id'] }}" {% if p['id'] == demanda['prioridade_id'] %}selected{% endif %}>{{ p['descricao'] }}</option>
             {% endfor %}
           </select>
         </div>
+
+        <div class="form-group">
+          <label for="status_id">Status</label>
+          <select class="form-control" id="status_id" name="status_id" required>
+            {% for st in status_lista %}
+            <option value="{{ st['id'] }}" {% if st['id'] == demanda['status_id'] %}selected{% endif %}>{{ st['descricao'] }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        {% if demanda['data_conclusao'] %}
+        <div class="form-group">
+          <label>Data de conclusão</label>
+          <input class="form-control" type="text" value="{{ demanda['data_conclusao'] | formatar_data }}" disabled>
+        </div>
+        {% endif %}
 
         <div class="form-actions">
           <button type="submit" class="btn btn-primary">Atualizar Demanda</button>

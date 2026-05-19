@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block page_title %}Demanda #{{ demanda[0] }}{% endblock %}
+{% block page_title %}Demanda #{{ demanda['id'] }}{% endblock %}
 
 {% block content %}
 
@@ -9,30 +9,58 @@
   <div class="card">
     <div class="detail-section">
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
-        <h3 style="margin:0;">{{ demanda[1] }}</h3>
-        <span class="id-chip">#{{ demanda[0] }}</span>
+        <h3 style="margin:0;">{{ demanda['titulo'] }}</h3>
+        <span class="id-chip">#{{ demanda['id'] }}</span>
       </div>
 
       <div class="detail-grid">
         <div class="detail-item">
           <div class="di-label">Solicitante</div>
-          <div class="di-value">{{ demanda[6] }}</div>
+          <div class="di-value">{{ demanda['solicitante_nome'] or '—' }}</div>
+        </div>
+        <div class="detail-item">
+          <div class="di-label">Responsável</div>
+          <div class="di-value">{{ demanda['responsavel_nome'] or '—' }}</div>
+        </div>
+        <div class="detail-item">
+          <div class="di-label">Status</div>
+          <div class="di-value"><span class="badge badge-status">{{ demanda['status_descricao'] or '—' }}</span></div>
+        </div>
+        <div class="detail-item">
+          <div class="di-label">Prioridade</div>
+          <div class="di-value">
+            {% if demanda['eh_critica'] %}
+              <span class="badge badge-critical" title="Prioridade alta com prazo de resolução excedido">Alto — crítica</span>
+            {% else %}
+              {{ demanda['prioridade_descricao'] or '—' }}
+            {% endif %}
+          </div>
         </div>
         <div class="detail-item">
           <div class="di-label">Data de Criação</div>
-          <div class="di-value">{{ demanda[3] | formatar_data }}</div>
+          <div class="di-value">{{ demanda['data_criacao'] | formatar_data }}</div>
         </div>
+        <div class="detail-item">
+          <div class="di-label">Data prevista</div>
+          <div class="di-value">{{ demanda['data_prevista_resolucao'] | formatar_data }}</div>
+        </div>
+        {% if demanda['data_conclusao'] %}
+        <div class="detail-item">
+          <div class="di-label">Data de conclusão</div>
+          <div class="di-value">{{ demanda['data_conclusao'] | formatar_data }}</div>
+        </div>
+        {% endif %}
       </div>
     </div>
 
     <div class="detail-section">
       <h3>Descrição</h3>
-      <div class="detail-desc">{{ demanda[2] or '—' }}</div>
+      <div class="detail-desc">{{ demanda['descricao'] or '—' }}</div>
     </div>
 
     <div class="detail-section">
       <div class="form-actions">
-        <a href="/editar/{{ demanda[0] }}" class="btn btn-primary">Editar</a>
+        <a href="/editar/{{ demanda['id'] }}" class="btn btn-primary">Editar</a>
         <a href="/" class="btn btn-secondary">Voltar</a>
       </div>
     </div>
@@ -49,11 +77,11 @@
         {% for comentario in comentarios %}
         <div class="comment-item">
           <div class="comment-meta">
-            <strong>{{ comentario[5] }}</strong>
+            <strong>{{ comentario['nome'] }}</strong>
             <span>&middot;</span>
-            <span>{{ comentario[3] | formatar_data }}</span>
+            <span>{{ comentario['data'] | formatar_data }}</span>
           </div>
-          <div class="comment-body">{{ comentario[2] }}</div>
+          <div class="comment-body">{{ comentario['comentario'] }}</div>
         </div>
         {% endfor %}
       {% else %}
@@ -62,14 +90,14 @@
 
       <div style="border-top: 1px solid var(--border); margin-top: 20px; padding-top: 20px;">
         <h3 style="font-size: 14px; font-weight: 600; margin-bottom: 16px;">Adicionar Comentário</h3>
-        <form method="POST" action="/adicionar_comentario/{{ demanda[0] }}">
+        <form method="POST" action="/adicionar_comentario/{{ demanda['id'] }}">
           <div class="form-grid">
             <div class="form-group">
               <label for="solicitante_id">Solicitante</label>
               <select class="form-control" id="solicitante_id" name="solicitante_id" required>
                 <option value="">Selecione um solicitante</option>
                 {% for solicitante in solicitantes %}
-                  <option value="{{ solicitante[0] }}">{{ solicitante[1] }}</option>
+                  <option value="{{ solicitante['id'] }}">{{ solicitante['nome'] }}</option>
                 {% endfor %}
               </select>
             </div>

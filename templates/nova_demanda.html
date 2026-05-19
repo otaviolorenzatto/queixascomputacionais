@@ -21,19 +21,24 @@
           <textarea class="form-control" id="descricao" name="descricao" rows="5" placeholder="Descreva a demanda em detalhes..."></textarea>
         </div>
 
-        <!-- <div class="form-group">
-          <label for="solicitante">Solicitante</label>
-          <input class="form-control" type="text" id="solicitante" name="solicitante" placeholder="Nome do solicitante" required>
-        </div> -->
-
         <div class="form-group">
           <label for="solicitante_id">Solicitante</label>
           <select class="form-control" id="solicitante_id" name="solicitante_id" required>
-                <option value="">— Selecione um solicitante —</option>
-                {% for s in solicitantes %}
-                  <option value="{{ s[0] }}">{{ s[1] }}</option>
-                {% endfor %}
-              </select>
+            <option value="">— Selecione um solicitante —</option>
+            {% for s in solicitantes %}
+              <option value="{{ s['id'] }}">{{ s['nome'] }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="responsavel_id">Responsável</label>
+          <select class="form-control" id="responsavel_id" name="responsavel_id">
+            <option value="">— Sem responsável —</option>
+            {% for r in responsaveis %}
+              <option value="{{ r['id'] }}">{{ r['nome'] }}</option>
+            {% endfor %}
+          </select>
         </div>
 
         <div class="form-group">
@@ -41,9 +46,23 @@
           <select class="form-control" id="prioridade_id" name="prioridade_id" required>
             <option value="">— Selecione uma prioridade —</option>
             {% for p in prioridades %}
-            <option value="{{ p[0] }}">{{ p[1] }}</option>
+            <option value="{{ p['id'] }}">{{ p['descricao'] }}</option>
             {% endfor %}
           </select>
+        </div>
+
+        <div class="form-group">
+          <label for="status_id">Status</label>
+          <select class="form-control" id="status_id" name="status_id" required>
+            {% for st in status_lista %}
+            <option value="{{ st['id'] }}" {% if st['id'] == 1 %}selected{% endif %}>{{ st['descricao'] }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="data_prevista_resolucao">Data prevista para resolução</label>
+          <input class="form-control" type="datetime-local" id="data_prevista_resolucao" name="data_prevista_resolucao">
         </div>
 
         <div class="form-actions">

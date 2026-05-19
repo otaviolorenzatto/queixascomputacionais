@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block page_title %}Painel Gerencial{% endblock %}
+
+{% block content %}
+
+<p class="painel-intro">
+  Indicadores consolidados das demandas. <strong>Crítica</strong> significa prioridade <em>Alta</em> em aberto cuja data prevista para resolução já foi ultrapassada (não existe prioridade “Crítico” no cadastro).
+</p>
+
+<section class="kpi-hero" aria-label="Total de demandas">
+  <div class="kpi-hero-label">Total de demandas</div>
+  <div class="kpi-hero-value">{{ kpi_total }}</div>
+</section>
+
+<div class="kpi-grid">
+  <article class="kpi-card">
+    <div class="kpi-card-label">Abertas</div>
+    <div class="kpi-card-value kpi-open">{{ kpi_abertas }}</div>
+    <div class="kpi-card-hint">Aberta ou em andamento</div>
+  </article>
+  <article class="kpi-card">
+    <div class="kpi-card-label">Concluídas</div>
+    <div class="kpi-card-value kpi-done">{{ kpi_concluidas }}</div>
+    <div class="kpi-card-hint">Status concluída</div>
+  </article>
+  <article class="kpi-card">
+    <div class="kpi-card-label">Atrasadas</div>
+    <div class="kpi-card-value kpi-late">{{ kpi_atrasadas }}</div>
+    <div class="kpi-card-hint">Não concluídas com prazo vencido</div>
+  </article>
+  <article class="kpi-card kpi-card-wide">
+    <div class="kpi-card-label">Críticas (alta + prazo excedido)</div>
+    <div class="kpi-card-value kpi-warn">{{ kpi_criticas }}</div>
+    <div class="kpi-card-hint">Não concluídas, prioridade Alta, com data prevista anterior a hoje</div>
+  </article>
+</div>
+
+<div class="kpi-grid kpi-grid-2">
+  <article class="kpi-card">
+    <div class="kpi-card-label">Tempo médio de resolução</div>
+    <div class="kpi-card-value kpi-time">
+      {% if horas_media_resolucao is not none %}
+        {{ (horas_media_resolucao / 24)|round(1) }} <span class="kpi-unit">dias</span>
+      {% else %}
+        <span class="kpi-empty">—</span>
+      {% endif %}
+    </div>
+    <div class="kpi-card-hint">Somente concluídas; <strong>críticas contam peso 2</strong> no cálculo</div>
+  </article>
+  <article class="kpi-card">
+    <div class="kpi-card-label">Sem responsável (abertas)</div>
+    <div class="kpi-card-value">{{ sem_responsavel }}</div>
+    <div class="kpi-card-hint">Em aberto sem atribuição</div>
+  </article>
+</div>
+
+<div class="card painel-table-card">
+  <div class="card-header">
+    <h2>Por responsável</h2>
+  </div>
+  <div class="table-wrap">
+    {% if por_responsavel %}
+    <table>
+      <thead>
+        <tr>
+          <th>Responsável</th>
+          <th>Total atribuídas</th>
+          <th>Abertas / em andamento</th>
+          <th>Concluídas</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for linha in por_responsavel %}
+        <tr>
+          <td><strong>{{ linha['nome'] }}</strong></td>
+          <td>{{ linha['total'] }}</td>
+          <td>{{ linha['abertas'] }}</td>
+          <td>{{ linha['concluidas'] }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="no-data">
+      <p>Nenhum responsável cadastrado.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}

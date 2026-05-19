@@ -1,0 +1,270 @@
+{% extends "base.html" %}
+{% block page_title %}Gráficos de Demandas{% endblock %}
+
+{% block content %}
+
+<div class="graficos-page">
+  <p class="graficos-legenda">
+    <span class="legenda-item"><span class="swatch swatch-red"></span> Atrasadas (vermelho nos gráficos)</span>
+    <span class="legenda-item legenda-peso">Críticas contam <strong>peso 2</strong> na média de resolução e no volume ponderado da evolução.</span>
+  </p>
+
+  <form id="filtros-graficos" class="graficos-filtros" autocomplete="off">
+    <div class="filtro-grupo">
+      <label for="data_inicio">Período — início</label>
+      <input type="date" id="data_inicio" name="data_inicio" class="form-control" />
+    </div>
+    <div class="filtro-grupo">
+      <label for="data_fim">Período — fim</label>
+      <input type="date" id="data_fim" name="data_fim" class="form-control" />
+    </div>
+    <div class="filtro-grupo">
+      <label for="responsavel_id">Responsável</label>
+      <select id="responsavel_id" name="responsavel_id" class="form-control">
+        <option value="">Todos</option>
+        <option value="__sem__">Sem responsável</option>
+        {% for r in responsaveis %}
+        <option value="{{ r['id'] }}">{{ r['nome'] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="filtro-grupo">
+      <label for="prioridade_id">Prioridade</label>
+      <select id="prioridade_id" name="prioridade_id" class="form-control">
+        <option value="">Todas</option>
+        {% for p in prioridades %}
+        <option value="{{ p['id'] }}">{{ p['descricao'] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="filtro-grupo">
+      <label for="status_id">Status</label>
+      <select id="status_id" name="status_id" class="form-control">
+        <option value="">Todos</option>
+        {% for st in status_lista %}
+        <option value="{{ st['id'] }}">{{ st['descricao'] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="filtro-acoes">
+      <button type="button" id="btn-atualizar-graficos" class="btn btn-primary">Atualizar gráficos</button>
+    </div>
+  </form>
+
+  <div class="graficos-kpis card">
+    <div class="graficos-kpi-item">
+      <span class="graficos-kpi-label">Tempo médio de resolução (ponderado)</span>
+      <span id="kpi-media-ponderada" class="graficos-kpi-valor">—</span>
+      <span class="graficos-kpi-hint">Concluídas: críticas valem por duas no cálculo</span>
+    </div>
+    <div class="graficos-kpi-item">
+      <span class="graficos-kpi-label">Tempo médio simples (referência)</span>
+      <span id="kpi-media-simples" class="graficos-kpi-valor">—</span>
+    </div>
+  </div>
+
+  <div class="graficos-grid">
+    <div class="card grafico-card">
+      <div class="card-header">
+        <h2>Por status</h2>
+      </div>
+      <div class="grafico-canvas-wrap">
+        <canvas id="grafico-status" height="220"></canvas>
+      </div>
+    </div>
+    <div class="card grafico-card">
+      <div class="card-header">
+        <h2>Por prioridade</h2>
+      </div>
+      <div class="grafico-canvas-wrap">
+        <canvas id="grafico-prioridade" height="220"></canvas>
+      </div>
+    </div>
+    <div class="card grafico-card grafico-card-wide">
+      <div class="card-header">
+        <h2>Evolução temporal (criação por mês)</h2>
+      </div>
+      <div class="grafico-canvas-wrap grafico-canvas-evolucao">
+        <canvas id="grafico-evolucao" height="280"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  const COR_ATRASADA = '#ef4444';
+  const COR_NO_PRAZO = '#94a3b8';
+  const COR_BARRA = '#4f6ef7';
+  const COR_PONDERADO = '#ea580c';
+
+  let chartStatus = null;
+  let chartPrioridade = null;
+  let chartEvolucao = null;
+  let timerDebouce = null;
+
+  function destruir(c) {
+    if (c) c.destroy();
+  }
+
+  function formatarDias(horas) {
+    if (horas == null || isNaN(horas)) return '—';
+    return (horas / 24).toFixed(1) + ' dias';
+  }
+
+  function montarQueryString() {
+    const form = document.getElementById('filtros-graficos');
+    const p = new URLSearchParams();
+    for (const el of form.elements) {
+      if (!el.name || el.disabled) continue;
+      if (el.type === 'checkbox' && !el.checked) continue;
+      if (el.value !== '') p.append(el.name, el.value);
+    }
+    return p.toString();
+  }
+
+  function criarGraficoBarrasEmpilhadas(ctx, labels, totais, atrasadas, titulo) {
+    const noPrazo = totais.map((t, i) => Math.max(0, t - (atrasadas[i] || 0)));
+    return new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'No prazo',
+            data: noPrazo,
+            backgroundColor: COR_NO_PRAZO,
+            stack: 's',
+          },
+          {
+            label: 'Atrasadas',
+            data: atrasadas,
+            backgroundColor: COR_ATRASADA,
+            stack: 's',
+          },
+        ],
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom' },
+          tooltip: {
+            callbacks: {
+              footer: function (items) {
+                const i = items[0].dataIndex;
+                return 'Total: ' + totais[i];
+              },
+            },
+          },
+        },
+        scales: {
+          x: { stacked: true, beginAtZero: true, ticks: { precision: 0 } },
+          y: { stacked: true },
+        },
+      },
+    });
+  }
+
+  function aplicarDados(d) {
+    document.getElementById('kpi-media-ponderada').textContent = formatarDias(d.media_resolucao_horas_ponderada);
+    document.getElementById('kpi-media-simples').textContent = formatarDias(d.media_resolucao_horas_simples);
+
+    const st = d.por_status || [];
+    let labelsS = st.map((r) => r.nome);
+    let totaisS = st.map((r) => r.total);
+    let atrasS = st.map((r) => r.atrasadas || 0);
+    if (!labelsS.length) {
+      labelsS = ['Sem dados'];
+      totaisS = [0];
+      atrasS = [0];
+    }
+    destruir(chartStatus);
+    chartStatus = criarGraficoBarrasEmpilhadas(
+      document.getElementById('grafico-status').getContext('2d'),
+      labelsS,
+      totaisS,
+      atrasS
+    );
+
+    const pr = d.por_prioridade || [];
+    let labelsP = pr.map((r) => r.nome);
+    let totaisP = pr.map((r) => r.total);
+    let atrasP = pr.map((r) => r.atrasadas || 0);
+    if (!labelsP.length) {
+      labelsP = ['Sem dados'];
+      totaisP = [0];
+      atrasP = [0];
+    }
+    destruir(chartPrioridade);
+    chartPrioridade = criarGraficoBarrasEmpilhadas(
+      document.getElementById('grafico-prioridade').getContext('2d'),
+      labelsP,
+      totaisP,
+      atrasP
+    );
+
+    const ev = d.evolucao || [];
+    let labelsE = ev.map((r) => r.periodo);
+    let qtd = ev.map((r) => r.quantidade);
+    let pond = ev.map((r) => r.quantidade_ponderada);
+    if (!labelsE.length) {
+      labelsE = ['—'];
+      qtd = [0];
+      pond = [0];
+    }
+    destruir(chartEvolucao);
+    chartEvolucao = new Chart(document.getElementById('grafico-evolucao').getContext('2d'), {
+      data: {
+        labels: labelsE,
+        datasets: [
+          {
+            type: 'bar',
+            label: 'Quantidade criada',
+            data: qtd,
+            backgroundColor: COR_BARRA,
+            order: 2,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { position: 'bottom' } },
+        scales: {
+          y: { beginAtZero: true, ticks: { precision: 0 } },
+        },
+      },
+    });
+  }
+
+  function carregarDados() {
+    const qs = montarQueryString();
+    const url = '/api/graficos/dados' + (qs ? '?' + qs : '');
+    fetch(url)
+      .then((r) => {
+        if (!r.ok) throw new Error('Falha na API');
+        return r.json();
+      })
+      .then(aplicarDados)
+      .catch(() => {
+        document.getElementById('kpi-media-ponderada').textContent = 'Erro ao carregar';
+      });
+  }
+
+  function agendarAtualizacao() {
+    clearTimeout(timerDebouce);
+    timerDebouce = setTimeout(carregarDados, 350);
+  }
+
+  document.getElementById('btn-atualizar-graficos').addEventListener('click', carregarDados);
+  document.getElementById('filtros-graficos').addEventListener('change', agendarAtualizacao);
+  document.getElementById('filtros-graficos').addEventListener('input', agendarAtualizacao);
+  carregarDados();
+})();
+</script>
+
+{% endblock %}
