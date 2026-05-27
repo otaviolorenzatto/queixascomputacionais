@@ -924,6 +924,450 @@ def relatorio_demandas_criticas_pdf():
     )
 
 
+# ============================================================================
+# AUTENTICAÇÃO E AUTORIZAÇÃO - API REST
+# ============================================================================
+
+def validar_credenciais_api(usuario, senha):
+
+    if not usuario or not senha:
+        return False
+    
+    conn = sqlite3.connect('demandas.db')
+    cursor = conn.cursor()
+    try:
+        cursor.execute(
+            'SELECT id FROM usuarios WHERE usuario = ? AND senha = ? AND ativo = 1',
+            (usuario, senha),
+        )
+        resultado = cursor.fetchone()
+        conn.close()
+        return resultado is not None
+    except Exception:
+        conn.close()
+        return False
+
+
+def obter_credenciais_da_requisicao():
+    # Tentar Basic Auth
+    auth = request.authorization
+    if auth and auth.username and auth.password:
+        return auth.username, auth.password
+    
+    # Tentar JSON
+    if request.is_json:
+        data = request.get_json()
+        if data and 'usuario' in data and 'senha' in data:
+            return data.get('usuario'), data.get('senha')
+    
+    # Tentar form data
+    usuario = request.form.get('usuario') or request.args.get('usuario')
+    senha = request.form.get('senha') or request.args.get('senha')
+    if usuario and senha:
+        return usuario, senha
+    
+    return None, None
+
+
+def requer_autenticacao(f):
+    from functools import wraps
+    
+    @wraps(f)
+    def decorador(*args, **kwargs):
+        usuario, senha = obter_credenciais_da_requisicao()
+        
+        if not validar_credenciais_api(usuario, senha):
+            return jsonify({
+                'status': 'erro',
+                'mensagem': 'Credenciais inválidas. Use usuario e senha válidos.',
+                'codigo': 401
+            }), 401
+        
+        return f(*args, **kwargs)
+    
+    return decorador
+
+
+# ============================================================================
+# ROTAS DE API REST - DOCUMENTADAS
+# ============================================================================
+
+@app.route('/api/v1/demandas', methods=['GET'])
+@requer_autenticacao
+def api_listar_demandas():
+    try:
+        prioridade_id = request.args.get('prioridade_id')
+        status_id = request.args.get('status_id')
+        solicitante_id = request.args.get('solicitante_id')
+        limite = request.args.get('limite', 50, type=int)
+        deslocamento = request.args.get('deslocamento', 0, type=int)
+        
+        conn = obter_conexao()
+        cursor = conn.cursor()
+        
+        query = f'{SQL_LISTAGEM_DEMANDA} WHERE 1=1'
+        params = []
+        
+        if prioridade_id:
+            query += ' AND d.prioridade_id = ?'
+            params.append(prioridade_id)
+        
+        if status_id:
+            query += ' AND d.status_id = ?'
+            params.append(status_id)
+        
+        if solicitante_id:
+            query += ' AND d.solicitante_id = ?'
+            params.append(solicitante_id)
+        
+        query += ' ORDER BY d.data_criacao DESC LIMIT ? OFFSET ?'
+        params.extend([limite, deslocamento])
+        
+        demandas = cursor.execute(query, params).fetchall()
+        total = cursor.execute(
+            'SELECT COUNT(*) FROM demandas'
+        ).fetchone()[0]
+        
+        conn.close()
+        
+        return jsonify({
+            'status': 'sucesso',
+            'dados': [dict(row) for row in demandas],
+            'total': total,
+            'limite': limite,
+            'deslocamento': deslocamento,
+            'contador': len(demandas)
+        }), 200
+    
+    except Exception as e:
+        return jsonify({
+            'status': 'erro',
+            'mensagem': str(e),
+            'codigo': 500
+        }), 500
+
+
+@app.route('/api/v1/demandas/<int:demanda_id>', methods=['GET'])
+@requer_autenticacao
+def api_obter_demanda(demanda_id):
+    try:
+        conn = obter_conexao()
+        cursor = conn.cursor()
+        
+        demanda = cursor.execute(
+            f'{SQL_LISTAGEM_DEMANDA} WHERE d.id = ?', (demanda_id,)
+        ).fetchone()
+        
+        if not demanda:
+            conn.close()
+            return jsonify({
+                'status': 'erro',
+                'mensagem': f'Demanda {demanda_id} não encontrada',
+                'codigo': 404
+            }), 404
+        
+        # Buscar comentários
+        comentarios = cursor.execute(
+            '''
+            SELECT id, comentario, data, solicitante_id
+            FROM comentarios
+            WHERE demanda_id = ?
+            ORDER BY data
+            ''',
+            (demanda_id,),
+        ).fetchall()
+        
+        conn.close()
+        
+        return jsonify({
+            'status': 'sucesso',
+            'dados': dict(demanda),
+            'comentarios': [dict(c) for c in comentarios]
+        }), 200
+    
+    except Exception as e:
+        return jsonify({
+            'status': 'erro',
+            'mensagem': str(e),
+            'codigo': 500
+        }), 500
+
+
+@app.route('/api/v1/demandas', methods=['POST'])
+@requer_autenticacao
+def api_criar_demanda():
+    try:
+        dados = request.get_json()
+        
+        if not dados or not dados.get('titulo'):
+            return jsonify({
+                'status': 'erro',
+                'mensagem': 'Título é obrigatório',
+                'codigo': 400
+            }), 400
+        
+        titulo = dados.get('titulo')
+        descricao = dados.get('descricao', '')
+        solicitante_id = dados.get('solicitante_id')
+        prioridade_id = dados.get('prioridade_id')
+        status_id = dados.get('status_id')
+        responsavel_id = dados.get('responsavel_id')
+        data_prevista = normalizar_data_prevista(
+            dados.get('data_prevista_resolucao')
+        )
+        
+        conn = obter_conexao()
+        cursor = conn.cursor()
+        
+        data_criacao = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        
+        cursor.execute(
+            '''
+            INSERT INTO demandas (
+                titulo, descricao, data_criacao, prioridade_id, solicitante_id,
+                data_prevista_resolucao, status_id, responsavel_id, data_conclusao
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)
+            ''',
+            (
+                titulo,
+                descricao,
+                data_criacao,
+                prioridade_id,
+                solicitante_id,
+                data_prevista,
+                status_id,
+                responsavel_id,
+            ),
+        )
+        
+        conn.commit()
+        demanda_id = cursor.lastrowid
+        conn.close()
+        
+        return jsonify({
+            'status': 'sucesso',
+            'mensagem': 'Demanda criada com sucesso',
+            'demanda_id': demanda_id,
+            'codigo': 201
+        }), 201
+    
+    except Exception as e:
+        return jsonify({
+            'status': 'erro',
+            'mensagem': str(e),
+            'codigo': 500
+        }), 500
+
+
+@app.route('/api/v1/demandas/<int:demanda_id>', methods=['PUT'])
+@requer_autenticacao
+def api_atualizar_demanda(demanda_id):
+    try:
+        dados = request.get_json() or {}
+        
+        conn = obter_conexao()
+        cursor = conn.cursor()
+        
+        # Verificar se demanda existe
+        demanda = cursor.execute(
+            'SELECT id FROM demandas WHERE id = ?', (demanda_id,)
+        ).fetchone()
+        
+        if not demanda:
+            conn.close()
+            return jsonify({
+                'status': 'erro',
+                'mensagem': f'Demanda {demanda_id} não encontrada',
+                'codigo': 404
+            }), 404
+        
+        # Preparar atualização
+        campos_atualizaveis = {
+            'titulo': dados.get('titulo'),
+            'descricao': dados.get('descricao'),
+            'prioridade_id': dados.get('prioridade_id'),
+            'status_id': dados.get('status_id'),
+            'responsavel_id': dados.get('responsavel_id'),
+            'data_prevista_resolucao': normalizar_data_prevista(
+                dados.get('data_prevista_resolucao')
+            ),
+        }
+        
+        # Remover campos None
+        campos_atualizaveis = {k: v for k, v in campos_atualizaveis.items() if v is not None}
+        
+        if not campos_atualizaveis:
+            conn.close()
+            return jsonify({
+                'status': 'erro',
+                'mensagem': 'Nenhum campo para atualizar',
+                'codigo': 400
+            }), 400
+        
+        # Se status mudar para concluída (id 3)
+        if dados.get('status_id') == 3:
+            existente = cursor.execute(
+                'SELECT data_conclusao FROM demandas WHERE id = ?', (demanda_id,)
+            ).fetchone()
+            if existente and not existente[0]:
+                campos_atualizaveis['data_conclusao'] = datetime.now().strftime(
+                    '%Y-%m-%d %H:%M:%S'
+                )
+        
+        # Montar query dinâmica
+        set_clause = ', '.join([f'{k} = ?' for k in campos_atualizaveis.keys()])
+        valores = list(campos_atualizaveis.values()) + [demanda_id]
+        
+        cursor.execute(
+            f'UPDATE demandas SET {set_clause} WHERE id = ?',
+            valores,
+        )
+        
+        conn.commit()
+        conn.close()
+        
+        return jsonify({
+            'status': 'sucesso',
+            'mensagem': 'Demanda atualizada com sucesso',
+            'codigo': 200
+        }), 200
+    
+    except Exception as e:
+        return jsonify({
+            'status': 'erro',
+            'mensagem': str(e),
+            'codigo': 500
+        }), 500
+
+
+@app.route('/api/v1/demandas/<int:demanda_id>', methods=['DELETE'])
+@requer_autenticacao
+def api_deletar_demanda(demanda_id):
+    try:
+        conn = obter_conexao()
+        cursor = conn.cursor()
+        
+        # Verificar se demanda existe
+        demanda = cursor.execute(
+            'SELECT id FROM demandas WHERE id = ?', (demanda_id,)
+        ).fetchone()
+        
+        if not demanda:
+            conn.close()
+            return jsonify({
+                'status': 'erro',
+                'mensagem': f'Demanda {demanda_id} não encontrada',
+                'codigo': 404
+            }), 404
+        
+        cursor.execute('DELETE FROM demandas WHERE id = ?', (demanda_id,))
+        conn.commit()
+        conn.close()
+        
+        return jsonify({
+            'status': 'sucesso',
+            'mensagem': 'Demanda deletada com sucesso',
+            'codigo': 200
+        }), 200
+    
+    except Exception as e:
+        return jsonify({
+            'status': 'erro',
+            'mensagem': str(e),
+            'codigo': 500
+        }), 500
+
+
+@app.route('/api/v1/estatisticas', methods=['GET'])
+@requer_autenticacao
+def api_estatisticas():
+    try:
+        conn = obter_conexao()
+        cursor = conn.cursor()
+        
+        total = cursor.execute('SELECT COUNT(*) FROM demandas').fetchone()[0]
+        abertas = cursor.execute(
+            'SELECT COUNT(*) FROM demandas WHERE status_id IS NULL OR status_id IN (1, 2)'
+        ).fetchone()[0]
+        concluidas = cursor.execute(
+            'SELECT COUNT(*) FROM demandas WHERE status_id = ?', (ID_STATUS_DEMANDA_CONCLUIDA,)
+        ).fetchone()[0]
+        atrasadas = cursor.execute(
+            f'''
+            SELECT COUNT(*) FROM demandas d
+            WHERE {STATUS_NAO_CONCLUIDA_D}
+              AND {DATA_PREVISTA_VALIDA_D}
+              AND date(d.data_prevista_resolucao) < date('now')
+            ''',
+        ).fetchone()[0]
+        
+        criticas = cursor.execute(
+            f'''
+            SELECT COUNT(*) FROM demandas d
+            WHERE {STATUS_NAO_CONCLUIDA_D}
+              AND d.prioridade_id = ?
+              AND {DATA_PREVISTA_VALIDA_D}
+              AND date(d.data_prevista_resolucao) < date('now')
+            ''',
+            (ID_PRIORIDADE_ALTA,),
+        ).fetchone()[0]
+        
+        conn.close()
+        
+        return jsonify({
+            'status': 'sucesso',
+            'dados': {
+                'total_demandas': total,
+                'demandas_abertas': abertas,
+                'demandas_concluidas': concluidas,
+                'demandas_atrasadas': atrasadas,
+                'demandas_criticas': criticas,
+                'taxa_conclusao': round((concluidas / total * 100) if total > 0 else 0, 2),
+            }
+        }), 200
+    
+    except Exception as e:
+        return jsonify({
+            'status': 'erro',
+            'mensagem': str(e),
+            'codigo': 500
+        }), 500
+
+
+@app.route('/api/v1/saude', methods=['GET'])
+def api_saude():
+    return jsonify({
+        'status': 'ok',
+        'servico': 'Sistema de Gestão de Demandas',
+        'versao': '1.0.0',
+        'timestamp': datetime.now().isoformat()
+    }), 200
+
+
+@app.route('/api/v1/autenticacao', methods=['POST'])
+def api_autenticacao():
+    try:
+        dados = request.get_json()
+        usuario = dados.get('usuario')
+        senha = dados.get('senha')
+        
+        if validar_credenciais_api(usuario, senha):
+            return jsonify({
+                'autenticado': True,
+                'mensagem': 'Credenciais válidas'
+            }), 200
+        else:
+            return jsonify({
+                'autenticado': False,
+                'mensagem': 'Credenciais inválidas'
+            }), 401
+    
+    except Exception as e:
+        return jsonify({
+            'status': 'erro',
+            'mensagem': str(e)
+        }), 500
+
 
 if __name__ == '__main__':
     app.run(debug=True, host='0.0.0.0', port=5001)

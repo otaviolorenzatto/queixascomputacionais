@@ -10,6 +10,15 @@ def obter_colunas(cursor, tabela):
 
 def garantir_tabelas_auxiliares(cursor):
     cursor.execute('''
+        CREATE TABLE IF NOT EXISTS usuarios (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            usuario TEXT UNIQUE NOT NULL,
+            senha TEXT NOT NULL,
+            ativo BOOLEAN DEFAULT 1,
+            data_criacao TEXT
+        )
+    ''')
+    cursor.execute('''
         CREATE TABLE IF NOT EXISTS prioridade (
             id INTEGER PRIMARY KEY,
             descricao TEXT NOT NULL
@@ -98,6 +107,16 @@ def remover_prioridade_critica_obsoleta(cursor):
 
 
 def popular_referencias(cursor):
+    # Criar usuário admin padrão se não existir
+    from datetime import datetime
+    cursor.execute('SELECT COUNT(*) FROM usuarios WHERE usuario = ?', ('admin',))
+    if cursor.fetchone()[0] == 0:
+        data_criacao = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        cursor.execute(
+            'INSERT INTO usuarios (usuario, senha, ativo, data_criacao) VALUES (?, ?, ?, ?)',
+            ('admin', 'admin123', 1, data_criacao),
+        )
+
     for pid, desc in (
         (1, 'Baixo'),
         (2, 'Medio'),
