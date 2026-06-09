@@ -1,8 +1,10 @@
 from datetime import datetime
+import logging
+import os
 
 import sqlite3
 from io import BytesIO
-from flask import Flask, flash, jsonify, redirect, render_template, request, url_for, send_file
+from flask import Flask, flash, jsonify, redirect, render_template, request, session, url_for, send_file
 from reportlab.lib.pagesizes import letter, A4
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import inch
@@ -12,6 +14,57 @@ from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 
 app = Flask(__name__)
 app.secret_key = '123456'
+
+LOG_FILE = os.path.join(os.path.dirname(__file__), 'demandas.log')
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
+if not logger.handlers:
+    handler = logging.FileHandler(LOG_FILE, encoding='utf-8')
+    handler.setLevel(logging.INFO)
+    handler.setFormatter(logging.Formatter('%(asctime)s %(levelname)s %(message)s', '%Y-%m-%d %H:%M:%S'))
+    logger.addHandler(handler)
+
+
+def esta_logado():
+    return session.get('usuario') is not None
+
+
+def login_required(f):
+    from functools import wraps
+
+    @wraps(f)
+    def decorador(*args, **kwargs):
+        if not esta_logado():
+            return redirect(url_for('login', next=request.path))
+        return f(*args, **kwargs)
+
+    return decorador
+
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if esta_logado():
+        return redirect(url_for('index'))
+
+    erro = None
+    if request.method == 'POST':
+        usuario = request.form.get('usuario')
+        senha = request.form.get('senha')
+
+        if validar_credenciais_api(usuario, senha):
+            session['usuario'] = usuario
+            proxima = request.args.get('next') or url_for('index')
+            return redirect(proxima)
+        erro = 'Usuário ou senha inválidos.'
+
+    return render_template('login.html', erro=erro)
+
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    return redirect(url_for('login'))
+
 
 ID_STATUS_DEMANDA_CONCLUIDA = 3
 ID_PRIORIDADE_ALTA = 3
@@ -290,6 +343,9 @@ def parse_id_status_formulario(valor_bruto):
 
 @app.route('/')
 def index():
+    if not esta_logado():
+        return render_template('login.html', erro=None)
+
     prioridade_filtro = request.args.get('prioridade')
     solicitante_filtro = request.args.get('solicitante')
 
@@ -327,6 +383,7 @@ def index():
 
 
 @app.route('/painel_gerencial')
+@login_required
 def painel_gerencial():
     conn = obter_conexao()
     c = conn.cursor()
@@ -411,6 +468,7 @@ def painel_gerencial():
 
 
 @app.route('/nova_demanda', methods=['GET', 'POST'])
+@login_required
 def nova_demanda():
     if request.method == 'POST':
         titulo = request.form['titulo']
@@ -447,7 +505,18 @@ def nova_demanda():
                 responsavel_id,
             ),
         )
+        demanda_id = cursor.lastrowid
         conn.commit()
+        logger.info(
+            'DEMANDA CRIADA id=%s | titulo=%s | solicitante_id=%s | prioridade_id=%s | status_id=%s | responsavel_id=%s | data_prevista_resolucao=%s',
+            demanda_id,
+            titulo,
+            solicitante_id,
+            prioridade_id,
+            status_id,
+            responsavel_id,
+            data_prevista,
+        )
         conn.close()
 
         flash('Salvo!')
@@ -474,6 +543,7 @@ def nova_demanda():
 
 
 @app.route('/editar/<id>', methods=['GET', 'POST'])
+@login_required
 def editar(id):
     conn = obter_conexao()
     cursor = conn.cursor()
@@ -523,6 +593,16 @@ def editar(id):
             ),
         )
         conn.commit()
+        logger.info(
+            'DEMANDA ALTERADA id=%s | titulo=%s | solicitante_id=%s | prioridade_id=%s | status_id=%s | responsavel_id=%s | data_prevista_resolucao=%s',
+            id,
+            titulo,
+            solicitante_id,
+            prioridade_id,
+            status_id,
+            responsavel_id,
+            data_prevista,
+        )
         conn.close()
         return redirect('/')
 
@@ -549,17 +629,20 @@ def editar(id):
 
 
 @app.route('/deletar/<id>')
+@login_required
 def deletar(id):
     conn = obter_conexao()
     cursor = conn.cursor()
     cursor.execute('DELETE FROM demandas WHERE id=?', (id,))
     conn.commit()
+    logger.info('DEMANDA DELETADA id=%s', id)
     conn.close()
     flash('Deletado!')
     return redirect('/')
 
 
 @app.route('/buscar')
+@login_required
 def buscar():
     termo = request.args.get('q', '') or ''
     conn = obter_conexao()
@@ -590,6 +673,7 @@ def buscar():
 
 
 @app.route('/detalhes/<id>')
+@login_required
 def detalhes(id):
     conn = obter_conexao()
     cursor = conn.cursor()
@@ -620,6 +704,7 @@ def detalhes(id):
 
 
 @app.route('/adicionar_comentario/<demanda_id>', methods=['POST'])
+@login_required
 def adicionar_comentario(demanda_id):
     comentario = request.form['comentario']
     solicitante_id = request.form['solicitante_id']
@@ -641,6 +726,7 @@ def adicionar_comentario(demanda_id):
 
 
 @app.route('/novo_solicitante', methods=['GET', 'POST'])
+@login_required
 def novo_solicitante():
     if request.method == 'POST':
         nome = request.form['nome']
@@ -669,6 +755,7 @@ def novo_solicitante():
 
 
 @app.route('/graficos_demandas')
+@login_required
 def graficos_demandas():
     conn = obter_conexao()
     cursor = conn.cursor()
@@ -691,6 +778,7 @@ def graficos_demandas():
 
 
 @app.route('/api/graficos/dados')
+@login_required
 def api_graficos_dados():
     conn = obter_conexao()
     cursor = conn.cursor()
@@ -735,6 +823,7 @@ def calcular_dias_atraso(data_prevista):
 
 
 @app.route('/relatorio/demandas_criticas_pdf')
+@login_required
 def relatorio_demandas_criticas_pdf():
     """
     Gera relatório em PDF das demandas críticas.
